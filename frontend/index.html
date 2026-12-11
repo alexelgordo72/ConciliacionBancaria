@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Conciliación Bancaria | PyJ Consultoría</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 1.5rem; }
+    .container { max-width: 1280px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 12px; padding: 1.75rem; box-shadow: 0 4px 16px rgba(15,23,42,.06); margin-bottom: 1.5rem; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    h1 { margin: 0 0 .25rem; font-size: 1.55rem; color: #0f172a; }
+    .subtitle { margin: 0; color: #475569; font-size: .92rem; }
+    .user-chip { background: #f1f5f9; border: 1px solid #cbd5e1; padding: .45rem .8rem; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    label { display: block; font-weight: 600; font-size: .88rem; margin-bottom: .35rem; color: #334155; }
+    input[type="file"], input[type="number"], input[type="text"], input[type="password"], select {
+      width: 100%; padding: .55rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .9rem; background: #fff;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: .5rem; }
+    button.primary { background: #0f766e; color: #fff; border: 0; padding: .7rem 1.35rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: .92rem; }
+    button.primary:hover { background: #115e59; }
+    button.secondary { background: #334155; color: #fff; border: 0; padding: .68rem 1.2rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: .9rem; }
+    button.ghost { background: #e2e8f0; color: #0f172a; border: 0; padding: .48rem .9rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: .84rem; }
+    button.danger { background: #fee2e2; color: #991b1b; border: 0; padding: .45rem .8rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: .82rem; }
+    a.dl { display: inline-block; background: #1d4ed8; color: #fff; padding: .68rem 1.2rem; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .9rem; }
+    .status-msg { margin-top: 1rem; padding: .85rem 1rem; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; display: none; }
+    .status-msg.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .status-msg.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+
+    #appSection, #viewer, #superSection { display: none; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .85rem; margin-bottom: 1.25rem; }
+    .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: .9rem 1rem; }
+    .kpi .lbl { font-size: .78rem; color: #64748b; text-transform: uppercase; letter-spacing: .03em; }
+    .kpi .val { font-size: 1.25rem; font-weight: 700; color: #0f172a; margin-top: .25rem; }
+    .kpi .sub { font-size: .78rem; color: #475569; margin-top: .2rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: .4rem; border-bottom: 1px solid #e2e8f0; padding-bottom: .6rem; margin-bottom: 1rem; }
+    .tab-btn {
+      background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; padding: .5rem .9rem;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: .86rem;
+    }
+    .tab-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .85rem; flex-wrap: wrap; }
+    .toolbar .info { font-size: .86rem; color: #475569; }
+    .table-wrap { overflow: auto; max-height: 460px; border: 1px solid #e2e8f0; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+    th, td { padding: .5rem .65rem; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; position: sticky; top: 0; z-index: 1; font-weight: 700; color: #1e293b; }
+    tr:hover td { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .subcard { border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; background: #fff; }
+    .subcard h3 { margin: 0 0 .65rem; font-size: 1rem; color: #0f172a; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none;
+      align-items: center; justify-content: center; padding: 1.5rem; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 12px; max-width: 1020px; width: 100%; max-height: 88vh;
+      display: flex; flex-direction: column; box-shadow: 0 20px 45px rgba(15,23,42,.28); overflow: hidden;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center; padding: 1.1rem 1.4rem;
+      border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.15rem; color: #0f172a; }
+    .modal-close {
+      background: #e2e8f0; color: #0f172a; border: 0; border-radius: 8px;
+      padding: .4rem .8rem; font-weight: 700; cursor: pointer;
+    }
+    .modal-body { padding: 1.25rem 1.4rem; overflow: auto; }
+    .badge { display: inline-block; padding: .2rem .55rem; border-radius: 999px; font-size: .74rem; font-weight: 700; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-obs { background: #fef9c3; color: #854d0e; }
+    .badge-warn { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Login -->
+    <div id="loginCard" class="card" style="max-width:480px; margin:2rem auto;">
+      <h1>Acceso Contadores — PyJ Consultoría</h1>
+      <p class="subtitle" style="margin-bottom:1rem;">Inicia sesión con tus credenciales para procesar conciliaciones o administrar usuarios.</p>
+      <form id="loginForm">
+        <div style="margin-bottom:.85rem;">
+          <label>Usuario</label>
+          <input type="text" name="username" placeholder="contador1 o superusuario" required />
+        </div>
+        <div style="margin-bottom:1rem;">
+          <label>Contraseña</label>
+          <input type="password" name="password" required />
+        </div>
+        <button type="submit" class="primary" style="width:100%;">Iniciar Sesión</button>
+      </form>
+      <div id="loginMsg" class="status-msg error"></div>
+    </div>
+
+    <!-- Aplicación -->
+    <div id="appSection">
+      <div class="card">
+        <div class="topbar">
+          <div>
+            <h1>Conciliación Bancaria — PyJ Consultoría</h1>
+            <p class="subtitle">Archivos, procesamiento e informe persistidos en PostgreSQL con aislamiento privado por usuario.</p>
+          </div>
+          <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
+            <span id="userChip" class="user-chip"></span>
+            <button type="button" id="openPwdBtn" class="ghost">Cambiar contraseña</button>
+            <button type="button" id="logoutBtn" class="ghost">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <form id="form">
+          <div class="grid">
+            <div>
+              <label>Extracto Bancario (.pdf / .csv / .xlsx)</label>
+              <input type="file" name="extracto" accept=".pdf,.csv,.xlsx,.xls,application/pdf" required />
+            </div>
+            <div>
+              <label>Auxiliar Contable (.csv / .xlsx)</label>
+              <input type="file" name="auxiliar" accept=".csv,.xlsx,.xls" required />
+            </div>
+            <div>
+              <label>Tolerancia de días (±)</label>
+              <input type="number" name="tolerance_days" value="3" min="0" max="15" />
+            </div>
+            <div>
+              <label>Año del periodo</label>
+              <input type="number" name="default_year" value="2026" min="2020" max="2035" />
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary">Procesar y Guardar Conciliación</button>
+            <button type="button" id="openForensicBtn" class="secondary" style="display:none;">Ver Informe Forense</button>
+            <a id="downloadLink" class="dl" href="#" style="display:none;">Descargar Excel (.xlsx)</a>
+          </div>
+        </form>
+        <div id="statusMsg" class="status-msg"></div>
+      </div>
+
+      <!-- CRUD de Usuarios exclusivo SUPERUSUARIO -->
+      <div id="superSection" class="card">
+        <h3 style="margin-top:0;">Administración de Usuarios (CRUD — Rol SUPERUSUARIO)</h3>
+        <form id="createUserForm" style="margin-bottom:1rem;">
+          <div class="grid">
+            <div>
+              <label>Usuario (login)</label>
+              <input type="text" name="username" placeholder="contador3" required />
+            </div>
+            <div>
+              <label>Nombre completo</label>
+              <input type="text" name="full_name" placeholder="Nombre del Contador" required />
+            </div>
+            <div>
+              <label>Rol</label>
+              <select name="role">
+                <option value="CONTADOR">CONTADOR</option>
+                <option value="SUPERUSUARIO">SUPERUSUARIO</option>
+                <option value="ADMIN">ADMIN</option>
+              </select>
+            </div>
+            <div>
+              <label>Contraseña inicial</label>
+              <input type="password" name="password" placeholder="Mín. 6 caracteres" required />
+            </div>
+          </div>
+          <button type="submit" class="primary">Crear Usuario</button>
+        </form>
+        <div id="userAdminMsg" class="status-msg"></div>
+
+        <div class="table-wrap" style="max-height:280px; margin-top:.85rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Usuario</th>
+                <th>Nombre</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="usersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="viewer" class="card">
+        <div class="tabs" id="tabsBar">
+          <button type="button" class="tab-btn active" data-tab="resumen">Resumen Ejecutivo</button>
+          <button type="button" class="tab-btn" data-tab="conciliados">Conciliados (<span id="cntConc">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="agrupados">Agrupados (<span id="cntAgrup">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="solo_extracto">Solo Extracto (<span id="cntExt">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="solo_auxiliar">Solo Auxiliar (<span id="cntAux">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="anulaciones">Anulaciones (<span id="cntAnul">0</span>)</button>
+          <button type="button" class="tab-btn" data-tab="candidatos">Candidatos (<span id="cntCand">0</span>)</button>
+        </div>
+
+        <div id="panel_resumen">
+          <div class="kpis" id="kpisGrid"></div>
+          <div class="breakdown-grid">
+            <div class="subcard">
+              <h3>Solo Extracto por Concepto (Colombia)</h3>
+              <div class="table-wrap" style="max-height:280px;">
+                <table>
+                  <thead><tr><th>Concepto</th><th class="num">Cant.</th><th class="num">Suma COP</th></tr></thead>
+                  <tbody id="tblExtConcepto"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="subcard">
+              <h3>Solo Auxiliar por Tipo de Transacción</h3>
+              <div class="table-wrap" style="max-height:280px;">
+                <table>
+                  <thead><tr><th>Tipo Transacción</th><th class="num">Cant.</th><th class="num">Suma COP</th></tr></thead>
+                  <tbody id="tblAuxTipo"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <h3 style="margin-top:1.25rem;">Partidas Críticas Pendientes de Mayor Impacto (Auditoría)</h3>
+          <div class="table-wrap" style="max-height:260px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Origen</th>
+                  <th>Fecha</th>
+                  <th>Concepto / Tipo</th>
+                  <th>Detalle</th>
+                  <th class="num">Valor COP</th>
+                </tr>
+              </thead>
+              <tbody id="criticalTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="panel_table" style="display:none;">
+          <div class="toolbar">
+            <input type="text" id="filterInput" placeholder="Filtrar filas por texto, fecha, valor o comprobante..." style="max-width:420px;" />
+            <div class="info" id="rowInfo"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="dataThead"></thead>
+              <tbody id="dataTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Mis Conciliaciones Guardadas (Privadas de tu usuario)</h3>
+        <div class="table-wrap" style="max-height:260px;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Fecha Proceso</th>
+                <th>Extracto</th>
+                <th>Auxiliar</th>
+                <th>Conciliados</th>
+                <th>Agrupados</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="historyTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Informe Forense -->
+  <div id="forensicModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="forensicTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="forensicTitle">Informe Forense de Conciliación — PyJ Consultoría</h2>
+        <button type="button" id="closeForensicBtn" class="modal-close">Cerrar ✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="subtitle" style="margin-bottom:1rem;">Validación de integridad matemática, saldos, estructura contable y hallazgos operativos (también anexado en la hoja <strong>Informe_Forense</strong> del Excel).</p>
+        <div class="table-wrap" style="max-height:62vh;">
+          <table>
+            <thead>
+              <tr>
+                <th>Dimensión</th>
+                <th>Estado</th>
+                <th>Hallazgo</th>
+                <th>Evidencia / Valor</th>
+                <th>Acción Sugerida</th>
+              </tr>
+            </thead>
+            <tbody id="forensicTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cambiar Contraseña -->
+  <div id="pwdModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pwdTitle">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <h2 id="pwdTitle">Cambiar mi Contraseña</h2>
+        <button type="button" id="closePwdBtn" class="modal-close">Cerrar ✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="changePwdForm">
+          <div style="margin-bottom:.85rem;">
+            <label>Contraseña actual</label>
+            <input type="password" name="current_password" required />
+          </div>
+          <div style="margin-bottom:1rem;">
+            <label>Nueva contraseña (mín. 6 caracteres)</label>
+            <input type="password" name="new_password" required />
+          </div>
+          <button type="submit" class="primary" style="width:100%;">Guardar Nueva Contraseña</button>
+        </form>
+        <div id="pwdMsg" class="status-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "pyj_concilia_token";
+    const USER_KEY = "pyj_concilia_user";
+
+    const loginCard = document.getElementById("loginCard");
+    const loginForm = document.getElementById("loginForm");
+    const loginMsg = document.getElementById("loginMsg");
+    const appSection = document.getElementById("appSection");
+    const superSection = document.getElementById("superSection");
+    const userChip = document.getElementById("userChip");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    const openPwdBtn = document.getElementById("openPwdBtn");
+    const pwdModal = document.getElementById("pwdModal");
+    const closePwdBtn = document.getElementById("closePwdBtn");
+    const changePwdForm = document.getElementById("changePwdForm");
+    const pwdMsg = document.getElementById("pwdMsg");
+
+    const createUserForm = document.getElementById("createUserForm");
+    const userAdminMsg = document.getElementById("userAdminMsg");
+
+    const form = document.getElementById("form");
+    const statusMsg = document.getElementById("statusMsg");
+    const downloadLink = document.getElementById("downloadLink");
+    const openForensicBtn = document.getElementById("openForensicBtn");
+    const forensicModal = document.getElementById("forensicModal");
+    const closeForensicBtn = document.getElementById("closeForensicBtn");
+    const viewer = document.getElementById("viewer");
+    const filterInput = document.getElementById("filterInput");
+
+    let currentPayload = null;
+    let activeTab = "resumen";
+
+    const getToken = () => localStorage.getItem(TOKEN_KEY) || "";
+    const getUser = () => {
+      try { return JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch { return null; }
+    };
+    const authHeaders = () => {
+      const t = getToken();
+      return t ? { "Authorization": "Bearer " + t } : {};
+    };
+
+    openPwdBtn.addEventListener("click", () => {
+      pwdMsg.style.display = "none";
+      changePwdForm.reset();
+      pwdModal.classList.add("open");
+    });
+    closePwdBtn.addEventListener("click", () => pwdModal.classList.remove("open"));
+    pwdModal.addEventListener("click", (e) => { if (e.target === pwdModal) pwdModal.classList.remove("open"); });
+
+    changePwdForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      pwdMsg.style.display = "none";
+      const fd = new FormData(changePwdForm);
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          current_password: fd.get("current_password"),
+          new_password: fd.get("new_password"),
+        }),
+      });
+      const data = await res.json();
+      pwdMsg.style.display = "block";
+      if (!res.ok) {
+        pwdMsg.className = "status-msg error";
+        pwdMsg.textContent = data.detail || "No se pudo cambiar la contraseña.";
+        return;
+      }
+      pwdMsg.className = "status-msg ok";
+      pwdMsg.textContent = data.message || "Contraseña actualizada.";
+      changePwdForm.reset();
+    });
+
+    async function loadUsersCrud() {
+      const u = getUser();
+      if (!u || u.role !== "SUPERUSUARIO") {
+        superSection.style.display = "none";
+        return;
+      }
+      superSection.style.display = "block";
+      const res = await fetch("/api/users", { headers: authHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      const tbody = document.getElementById("usersTbody");
+      tbody.innerHTML = (data.items || []).map(item => `
+        <tr>
+          <td>${item.id}</td>
+          <td><strong>${item.username}</strong></td>
+          <td><input type="text" id="fname_${item.id}" value="${item.full_name}" style="min-width:170px;" /></td>
+          <td>
+            <select id="role_${item.id}">
+              <option value="CONTADOR" ${item.role === "CONTADOR" ? "selected" : ""}>CONTADOR</option>
+              <option value="SUPERUSUARIO" ${item.role === "SUPERUSUARIO" ? "selected" : ""}>SUPERUSUARIO</option>
+              <option value="ADMIN" ${item.role === "ADMIN" ? "selected" : ""}>ADMIN</option>
+            </select>
+          </td>
+          <td>
+            <select id="act_${item.id}">
+              <option value="true" ${item.is_active ? "selected" : ""}>Activo</option>
+              <option value="false" ${!item.is_active ? "selected" : ""}>Inactivo</option>
+            </select>
+          </td>
+          <td style="display:flex; gap:.35rem; align-items:center;">
+            <input type="password" id="pwd_${item.id}" placeholder="Reset clave..." style="width:120px;" />
+            <button type="button" class="ghost" onclick="saveUserRow(${item.id})">Guardar</button>
+            <button type="button" class="danger" onclick="removeUserRow(${item.id}, '${item.username}')">Eliminar</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    createUserForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      userAdminMsg.style.display = "none";
+      const fd = new FormData(createUserForm);
+      const res = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          username: fd.get("username"),
+          full_name: fd.get("full_name"),
+          role: fd.get("role"),
+          password: fd.get("password"),
+          is_active: true,
+        }),
+      });
+      const data = await res.json();
+      userAdminMsg.style.display = "block";
+      if (!res.ok) {
+        userAdminMsg.className = "status-msg error";
+        userAdminMsg.textContent = data.detail || "Error al crear usuario.";
+        return;
+      }
+      userAdminMsg.className = "status-msg ok";
+      userAdminMsg.textContent = `Usuario @${data.user.username} creado correctamente.`;
+      createUserForm.reset();
+      await loadUsersCrud();
+    });
+
+    window.saveUserRow = async function(userId) {
+      userAdminMsg.style.display = "none";
+      const res = await fetch(`/api/users/${userId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          full_name: document.getElementById(`fname_${userId}`).value,
+          role: document.getElementById(`role_${userId}`).value,
+          is_active: document.getElementById(`act_${userId}`).value === "true",
+          new_password: document.getElementById(`pwd_${userId}`).value || null,
+        }),
+      });
+      const data = await res.json();
+      userAdminMsg.style.display = "block";
+      if (!res.ok) {
+        userAdminMsg.className = "status-msg error";
+        userAdminMsg.textContent = data.detail || "No se pudo actualizar.";
+        return;
+      }
+      userAdminMsg.className = "status-msg ok";
+      userAdminMsg.textContent = data.message || "Usuario actualizado.";
+      await loadUsersCrud();
+    };
+
+    window.removeUserRow = async function(userId, uname) {
+      if (!confirm(`¿Eliminar al usuario @${uname}?`)) return;
+      userAdminMsg.style.display = "none";
+      const res = await fetch(`/api/users/${userId}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      userAdminMsg.style.display = "block";
+      if (!res.ok) {
+        userAdminMsg.className = "status-msg error";
+        userAdminMsg.textContent = data.detail || "No se pudo eliminar.";
+        return;
+      }
+      userAdminMsg.className = "status-msg ok";
+      userAdminMsg.textContent = `Usuario @${uname} eliminado.`;
+      await loadUsersCrud();
+    };
+
+    async function downloadProtectedExcel(url, filenameHint = "conciliacion_pyj.xlsx") {
+      const res = await fetch(url, { headers: authHeaders() });
+      if (!res.ok) { alert("No fue posible descargar el archivo."); return; }
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filenameHint;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    downloadLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (downloadLink.href) downloadProtectedExcel(downloadLink.href);
+    });
+
+    const fmtCop = (n) => {
+      if (n === null || n === undefined || Number.isNaN(Number(n))) return "";
+      return Number(n).toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    function badgeClass(st) {
+      if (st === "APROBADO") return "badge badge-ok";
+      if (st === "OBSERVACION") return "badge badge-obs";
+      return "badge badge-warn";
+    }
+
+    function renderForensicModal(rows) {
+      document.getElementById("forensicTbody").innerHTML = (rows || []).map(r => `
+        <tr>
+          <td><strong>${r["Dimensión"] ?? ""}</strong></td>
+          <td><span class="${badgeClass(r["Estado"])}">${r["Estado"] ?? ""}</span></td>
+          <td style="white-space:normal; min-width:200px;">${r["Hallazgo"] ?? ""}</td>
+          <td style="white-space:normal; min-width:240px;">${r["Evidencia / Valor"] ?? ""}</td>
+          <td style="white-space:normal; min-width:200px;">${r["Acción Sugerida"] ?? ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderCriticalItems(rows) {
+      document.getElementById("criticalTbody").innerHTML = (rows || []).map(r => `
+        <tr>
+          <td><strong>${r.Origen ?? ""}</strong></td>
+          <td>${r.Fecha ?? ""}</td>
+          <td>${r["Concepto / Tipo"] ?? ""}</td>
+          <td style="white-space:normal;">${r.Detalle ?? ""}</td>
+          <td class="num">${fmtCop(r["Valor COP"])}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5">Sin partidas críticas pendientes.</td></tr>`;
+    }
+
+    openForensicBtn.addEventListener("click", () => {
+      if (!currentPayload) return;
+      renderForensicModal(currentPayload.forensic_report);
+      forensicModal.classList.add("open");
+    });
+    closeForensicBtn.addEventListener("click", () => forensicModal.classList.remove("open"));
+    forensicModal.addEventListener("click", (e) => { if (e.target === forensicModal) forensicModal.classList.remove("open"); });
+
+    function renderResumen(data) {
+      const s = data.summary;
+      const kpis = [
+        { lbl: "Movimientos Extracto", val: s.total_mov_ext, sub: `Saldo final: $${fmtCop(s.saldo_final_ext)}` },
+        { lbl: "Movimientos Auxiliar", val: s.total_mov_aux, sub: `Saldo cron.: $${fmtCop(s.saldo_final_aux)}` },
+        { lbl: "Pares Conciliados", val: s.total_conciliados, sub: `Agrupados: ${s.total_agrupados || 0} | Anul.: ${s.total_anulaciones_pares}` },
+        { lbl: "Solo Extracto", val: s.total_solo_ext, sub: `Suma: $${fmtCop(s.suma_solo_ext)}` },
+        { lbl: "Solo Auxiliar", val: s.total_solo_aux, sub: `Suma: $${fmtCop(s.suma_solo_aux)}` },
+      ];
+      document.getElementById("kpisGrid").innerHTML = kpis.map(k => `
+        <div class="kpi">
+          <div class="lbl">${k.lbl}</div>
+          <div class="val">${k.val}</div>
+          <div class="sub">${k.sub}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("tblExtConcepto").innerHTML = (data.breakdown.solo_extracto_por_concepto || []).map(r => `
+        <tr><td>${r.concepto}</td><td class="num">${r.cantidad}</td><td class="num">${fmtCop(r.suma_cop)}</td></tr>
+      `).join("") || `<tr><td colspan="3">Sin registros</td></tr>`;
+
+      document.getElementById("tblAuxTipo").innerHTML = (data.breakdown.solo_auxiliar_por_tipo || []).map(r => `
+        <tr><td>${r.tipo_transaccion}</td><td class="num">${r.cantidad}</td><td class="num">${fmtCop(r.suma_cop)}</td></tr>
+      `).join("") || `<tr><td colspan="3">Sin registros</td></tr>`;
+    }
+
+    function renderDataTab(tabName) {
+      const rows = (currentPayload && currentPayload.tabs && currentPayload.tabs[tabName]) || [];
+      const q = (filterInput.value || "").trim().toLowerCase();
+      const filtered = q
+        ? rows.filter(r => Object.values(r).some(v => String(v ?? "").toLowerCase().includes(q)))
+        : rows;
+
+      document.getElementById("rowInfo").textContent = `Mostrando ${filtered.length} de ${rows.length} registros`;
+      if (!filtered.length) {
+        document.getElementById("dataThead").innerHTML = "";
+        document.getElementById("dataTbody").innerHTML = `<tr><td>No hay registros para mostrar.</td></tr>`;
+        return;
+      }
+
+      const cols = Object.keys(filtered[0]);
+      document.getElementById("dataThead").innerHTML = `<tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr>`;
+      document.getElementById("dataTbody").innerHTML = filtered.map(r => `
+        <tr>${cols.map(c => {
+          const val = r[c];
+          const isNum = typeof val === "number";
+          const display = isNum && (c.includes("valor") || c.includes("saldo") || c.includes("debito") || c.includes("credito") || c.includes("suma") || c.includes("monto"))
+            ? fmtCop(val)
+            : (val ?? "");
+          return `<td class="${isNum ? "num" : ""}">${display}</td>`;
+        }).join("")}</tr>
+      `).join("");
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
+      const isResumen = tabName === "resumen";
+      document.getElementById("panel_resumen").style.display = isResumen ? "block" : "none";
+      document.getElementById("panel_table").style.display = isResumen ? "none" : "block";
+      if (!isResumen) renderDataTab(tabName);
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    filterInput.addEventListener("input", () => { if (activeTab !== "resumen") renderDataTab(activeTab); });
+
+    function mountPayload(data) {
+      currentPayload = data;
+      downloadLink.href = data.download_url;
+      downloadLink.style.display = "inline-block";
+      openForensicBtn.style.display = "inline-block";
+
+      const s = data.summary;
+      document.getElementById("cntConc").textContent = s.total_conciliados;
+      document.getElementById("cntAgrup").textContent = s.total_agrupados || 0;
+      document.getElementById("cntExt").textContent = s.total_solo_ext;
+      document.getElementById("cntAux").textContent = s.total_solo_aux;
+      document.getElementById("cntAnul").textContent = s.total_anulaciones_pares;
+      document.getElementById("cntCand").textContent = (data.tabs.candidatos || []).length;
+
+      renderResumen(data);
+      renderForensicModal(data.forensic_report);
+      renderCriticalItems(data.critical_items);
+      viewer.style.display = "block";
+      switchTab("resumen");
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/reconciliations", { headers: authHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      const tbody = document.getElementById("historyTbody");
+      tbody.innerHTML = (data.items || []).map(it => `
+        <tr>
+          <td><strong>${it.job_id}</strong></td>
+          <td>${(it.created_at || "").replace("T", " ").slice(0, 19)}</td>
+          <td>${it.extracto_filename}</td>
+          <td>${it.auxiliar_filename}</td>
+          <td class="num">${it.summary?.total_conciliados ?? 0}</td>
+          <td class="num">${it.summary?.total_agrupados ?? 0}</td>
+          <td>
+            <button type="button" class="ghost" onclick="openSavedRun('${it.job_id}')">Abrir</button>
+            <button type="button" class="ghost" onclick="downloadProtectedExcel('${it.download_url}', 'conciliacion_${it.job_id}.xlsx')">Excel</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">Aún no has procesado conciliaciones.</td></tr>`;
+    }
+
+    window.openSavedRun = async function(jobId) {
+      const res = await fetch(`/api/reconciliations/${jobId}`, { headers: authHeaders() });
+      if (!res.ok) { alert("No se pudo abrir la conciliación."); return; }
+      const data = await res.json();
+      mountPayload(data);
+      viewer.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginMsg.style.display = "none";
+      const fd = new FormData(loginForm);
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: fd.get("username"), password: fd.get("password") }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        loginMsg.textContent = data.detail || "Error al iniciar sesión.";
+        loginMsg.style.display = "block";
+        return;
+      }
+      localStorage.setItem(TOKEN_KEY, data.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+      initAuthenticatedView();
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      currentPayload = null;
+      viewer.style.display = "none";
+      superSection.style.display = "none";
+      appSection.style.display = "none";
+      loginCard.style.display = "block";
+    });
+
+    function initAuthenticatedView() {
+      const u = getUser();
+      if (!u || !getToken()) {
+        loginCard.style.display = "block";
+        appSection.style.display = "none";
+        return;
+      }
+      userChip.textContent = `${u.full_name} (@${u.username} · ${u.role})`;
+      loginCard.style.display = "none";
+      appSection.style.display = "block";
+      loadHistory();
+      loadUsersCrud();
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusMsg.className = "status-msg";
+      statusMsg.style.display = "block";
+      statusMsg.textContent = "Procesando conciliación, guardando archivos y persistiendo en PostgreSQL...";
+      downloadLink.style.display = "none";
+      openForensicBtn.style.display = "none";
+
+      try {
+        const fd = new FormData(form);
+        const res = await fetch("/api/reconcile", {
+          method: "POST",
+          headers: authHeaders(),
+          body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusMsg.className = "status-msg error";
+          statusMsg.innerHTML = "<strong>Error:</strong> " + (data.detail || "No se pudo procesar");
+          return;
+        }
+        statusMsg.style.display = "none";
+        mountPayload(data);
+        await loadHistory();
+        viewer.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        statusMsg.className = "status-msg error";
+        statusMsg.textContent = "Error de conexión: " + err.message;
+      }
+    });
+
+    initAuthenticatedView();
+  </script>
+</body>
+</html>
