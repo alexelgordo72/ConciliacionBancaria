@@ -48,3 +48,9 @@ Este sistema fue desarrollado y desplegado para **PyJ Consultoría** con el obje
 * **Servicio en servidor:** `conciliacion-pyj.service` ejecuta `uvicorn backend.main:app --host 0.0.0.0 --port 8090` desde `/opt/conciliacion_pyj`.
 * **Roles iniciales:** `SUPERUSUARIO` (CRUD de usuarios), `CONTADOR` (historial y archivos estrictamente aislados por usuario) y `ADMIN`.
 * **Recomendación de cierre:** cambiar las contraseñas iniciales desde la interfaz (**Cambiar contraseña** o **CRUD de usuarios**) y proteger el acceso al puerto `8090` en la red interna de **PyJ Consultoría**.
+
+## Diagramas y Gráficas del Sistema
+
+![Arquitectura y Despliegue](docs/architecture_diagram.png)
+
+![Reducción de Pendientes y Clasificación Colombia](docs/reconciliation_impact.png)
