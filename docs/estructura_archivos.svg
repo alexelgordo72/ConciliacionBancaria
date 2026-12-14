@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1F4E78"/>
+      <stop offset="100%" stop-color="#2E75B6"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <!-- Fondo -->
+  <rect width="960" height="560" rx="12" fill="#F8FAFC"/>
+
+  <!-- Encabezado -->
+  <rect x="0" y="0" width="960" height="68" rx="12" fill="url(#headerGrad)"/>
+  <rect x="0" y="50" width="960" height="18" fill="url(#headerGrad)"/>
+  <text x="32" y="34" fill="#FFFFFF" font-size="20" font-weight="bold">Estructura de Archivos — Conciliación Bancaria Forense</text>
+  <text x="32" y="54" fill="#D9E1F2" font-size="12">PyJ Consultoría  |  /opt/conciliacion_pyj  |  Arquitectura Modular (FastAPI + Pandas + OpenPyXL)</text>
+
+  <!-- Nodo Raíz -->
+  <g filter="url(#shadow)">
+    <rect x="360" y="88" width="240" height="44" rx="8" fill="#1F4E78"/>
+    <text x="480" y="115" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="bold">📁 conciliacion_pyj/</text>
+  </g>
+
+  <!-- Líneas conectoras desde raíz -->
+  <path d="M480 132 L480 156 M160 156 L800 156 M160 156 L160 176 M480 156 L480 176 M800 156 L800 176" stroke="#94A3B8" stroke-width="2" fill="none"/>
+
+  <!-- COLUMNA 1: BACKEND (INGESTA Y MOTOR) -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="176" width="290" height="352" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="28" y="176" width="290" height="36" rx="10" fill="#E2E8F0"/>
+    <rect x="28" y="200" width="290" height="12" fill="#E2E8F0"/>
+    <text x="44" y="199" fill="#1E293B" font-size="13" font-weight="bold">📁 backend/ (Core &amp; API)</text>
+
+    <!-- main.py -->
+    <rect x="44" y="224" width="258" height="46" rx="6" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="56" y="243" fill="#1D4ED8" font-size="12" font-weight="bold">📄 main.py</text>
+    <text x="56" y="260" fill="#475569" font-size="10.5">Endpoints FastAPI, orquestación y descarga</text>
+
+    <!-- ingest/ -->
+    <text x="44" y="292" fill="#334155" font-size="11.5" font-weight="bold">📁 ingest/ (Lectura de Fuentes)</text>
+    <rect x="44" y="300" width="258" height="44" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="56" y="318" fill="#0F172A" font-size="11.5" font-weight="bold">📄 extracto_parser.py</text>
+    <text x="56" y="334" fill="#475569" font-size="10">Solo PDF · Banco/cuenta y saldo inicial forense</text>
+
+    <rect x="44" y="352" width="258" height="44" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="56" y="370" fill="#0F172A" font-size="11.5" font-weight="bold">📄 auxiliar_parser.py</text>
+    <text x="56" y="386" fill="#475569" font-size="10">Auxiliares XLSX/XLS/CSV y referencias contables</text>
+
+    <!-- engine/ -->
+    <text x="44" y="418" fill="#334155" font-size="11.5" font-weight="bold">📁 engine/ (Motor Forense y Cruce)</text>
+    <rect x="44" y="426" width="258" height="42" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="56" y="443" fill="#0F172A" font-size="11.5" font-weight="bold">📄 normalizer.py</text>
+    <text x="56" y="458" fill="#475569" font-size="10">Fechas sin inversión MM/DD, textos y montos COP</text>
+
+    <rect x="44" y="474" width="258" height="42" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="56" y="491" fill="#0F172A" font-size="11.5" font-weight="bold">📄 matcher.py</text>
+    <text x="56" y="506" fill="#475569" font-size="10">Cruce 1-a-1, agrupado, anulaciones y RapidFuzz</text>
+  </g>
+
+  <!-- COLUMNA 2: REPORTES Y FRONTEND -->
+  <g filter="url(#shadow)">
+    <rect x="336" y="176" width="288" height="352" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="336" y="176" width="288" height="36" rx="10" fill="#DCFCE7"/>
+    <rect x="336" y="200" width="288" height="12" fill="#DCFCE7"/>
+    <text x="352" y="199" fill="#166534" font-size="13" font-weight="bold">📁 reports/ &amp; frontend/</text>
+
+    <!-- reports/ -->
+    <text x="352" y="234" fill="#334155" font-size="11.5" font-weight="bold">📁 backend/reports/ (Entregable Excel)</text>
+    <rect x="352" y="244" width="256" height="106" rx="6" fill="#F0FDF4" stroke="#BBF7D0"/>
+    <text x="364" y="264" fill="#15803D" font-size="12" font-weight="bold">📄 excel_exporter.py</text>
+    <text x="364" y="282" fill="#334155" font-size="10.2">• Resumen y Resumen_Detallado (outline +/-)</text>
+    <text x="364" y="298" fill="#334155" font-size="10.2">• Informe_Forense y Partidas_Criticas</text>
+    <text x="364" y="314" fill="#334155" font-size="10.2">• Filtro GMF/impuestos en No_Conciliados_Banco</text>
+    <text x="364" y="330" fill="#334155" font-size="10.2">• Fechas dd/mm/yyyy y moneda $ #,##0.00</text>
+
+    <!-- frontend/ -->
+    <text x="352" y="376" fill="#334155" font-size="11.5" font-weight="bold">📁 frontend/ (Interfaz Web)</text>
+    <rect x="352" y="386" width="256" height="62" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="364" y="405" fill="#0F172A" font-size="12" font-weight="bold">📄 index.html</text>
+    <text x="364" y="422" fill="#475569" font-size="10.2">Carga validada (.pdf para extractos,</text>
+    <text x="364" y="437" fill="#475569" font-size="10.2">.xlsx/.xls/.csv para auxiliar) y descarga Excel</text>
+
+    <!-- systemd -->
+    <rect x="352" y="464" width="256" height="52" rx="6" fill="#FEF9C3" stroke="#FDE047"/>
+    <text x="364" y="483" fill="#854D0E" font-size="11.5" font-weight="bold">⚙️ conciliacion-pyj.service</text>
+    <text x="364" y="500" fill="#713F12" font-size="10">Servicio systemd en producción (Debian Linux)</text>
+  </g>
+
+  <!-- COLUMNA 3: DOCUMENTACIÓN Y CONFIGURACIÓN -->
+  <g filter="url(#shadow)">
+    <rect x="642" y="176" width="290" height="352" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="642" y="176" width="290" height="36" rx="10" fill="#EDE9FE"/>
+    <rect x="642" y="200" width="290" height="12" fill="#EDE9FE"/>
+    <text x="658" y="199" fill="#5B21B6" font-size="13" font-weight="bold">📁 docs/ &amp; Configuración</text>
+
+    <!-- docs/ -->
+    <rect x="658" y="226" width="258" height="56" rx="6" fill="#F5F3FF" stroke="#DDD6FE"/>
+    <text x="670" y="245" fill="#6D28D9" font-size="12" font-weight="bold">📁 docs/</text>
+    <text x="670" y="262" fill="#475569" font-size="10.2">Diagramas, gráficas del sistema y</text>
+    <text x="670" y="275" fill="#475569" font-size="10.2">estructura_archivos.svg</text>
+
+    <!-- README.md -->
+    <rect x="658" y="294" width="258" height="52" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="670" y="313" fill="#0F172A" font-size="12" font-weight="bold">📘 README.md</text>
+    <text x="670" y="330" fill="#475569" font-size="10.2">Arquitectura, enfoque forense IA y gráficas</text>
+
+    <!-- requirements.txt -->
+    <rect x="658" y="358" width="258" height="48" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="670" y="377" fill="#0F172A" font-size="12" font-weight="bold">📦 requirements.txt / .venv/</text>
+    <text x="670" y="393" fill="#475569" font-size="10.2">Dependencias Python aisladas en entorno virtual</text>
+
+    <!-- .gitignore -->
+    <rect x="658" y="418" width="258" height="44" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="670" y="436" fill="#0F172A" font-size="12" font-weight="bold">🔒 .gitignore</text>
+    <text x="670" y="451" fill="#475569" font-size="10.2">Excluye .venv, __pycache__ y respaldos *.bak.*</text>
+
+    <!-- Backups -->
+    <rect x="658" y="474" width="258" height="42" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="670" y="491" fill="#334155" font-size="11.5" font-weight="bold">💾 ~/backups_conciliacion_pyj/</text>
+    <text x="670" y="506" fill="#475569" font-size="10">Copias de seguridad comprimidas (.tar.gz)</text>
+  </g>
+</svg>

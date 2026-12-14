@@ -49,6 +49,9 @@ La Inteligencia Artificial opera como **copiloto de auditoría forense y clasifi
 
 ## Estructura del Repositorio
 
+![Estructura de Archivos del Proyecto](docs/estructura_archivos.svg)
+
+
 * `backend/auth.py`: autenticación, JWT, `bcrypt`, roles y validación de `SUPERUSUARIO`.
 * `backend/db.py`: conexión a PostgreSQL 17 y contexto `RLS` por transacción.
 * `backend/main.py`: endpoints de auth, CRUD de usuarios, conciliación, historial y descarga.
