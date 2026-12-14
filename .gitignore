@@ -10,3 +10,4 @@ uploads/
 *.csv
 *.pdf
 .DS_Store
+*.bak.*

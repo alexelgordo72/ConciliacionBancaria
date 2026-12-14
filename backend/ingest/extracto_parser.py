@@ -10,7 +10,46 @@ DATE_LINE_RE = re.compile(r"^(\d{1,2}/\d{1,2})(?:\s+(.*))?$")
 AMOUNT_RE = re.compile(r"^-?[\d,]*\.\d{2}$")
 
 
-def _build_result(movimientos: list[dict], saldo_anterior: Decimal, default_year: int) -> dict:
+def _extract_bank_account_label(text: str) -> str:
+    upper = text.upper()
+    bank = ""
+    for b in (
+        "BANCOLOMBIA",
+        "BANCO DE OCCIDENTE",
+        "BANCO DE BOGOTA",
+        "BANCO DE BOGOTÁ",
+        "DAVIVIENDA",
+        "BBVA",
+        "BANCO AV VILLAS",
+        "BANCO POPULAR",
+        "SCOTIABANK COLPATRIA",
+        "BANCO AGRARIO",
+        "ITAU",
+        "ITAÚ",
+    ):
+        if b in upper:
+            bank = b
+            break
+
+    tipo = ""
+    if "AHORRO" in upper:
+        tipo = "CUENTA DE AHORROS"
+    elif "CORRIENTE" in upper:
+        tipo = "CUENTA CORRIENTE"
+
+    acct = ""
+    m = re.search(
+        r"(?:CUENTA(?:\s+DE\s+AHORROS|\s+CORRIENTE)?|N[UÚ]MERO(?:\s+DE\s+CUENTA)?|CTA\.?)\s*(?:NO\.?|NRO\.?|#|:)?\s*([0-9][0-9\-]{5,20})",
+        upper,
+    )
+    if m:
+        acct = m.group(1).strip()
+
+    parts = [p for p in (bank, tipo, f"No. {acct}" if acct else "") if p]
+    return " ".join(parts) if parts else "CUENTA BANCARIA"
+
+
+def _build_result(movimientos: list[dict], saldo_anterior: Decimal, default_year: int, banco_cuenta: str = "CUENTA BANCARIA") -> dict:
     df_ext = pd.DataFrame(movimientos)
     if df_ext.empty:
         return {
@@ -19,6 +58,7 @@ def _build_result(movimientos: list[dict], saldo_anterior: Decimal, default_year
             "saldo_final_recalculado": float(saldo_anterior),
             "total_abonos": 0.0,
             "total_cargos": 0.0,
+            "banco_cuenta": banco_cuenta,
         }
     return {
         "df": df_ext,
@@ -26,16 +66,20 @@ def _build_result(movimientos: list[dict], saldo_anterior: Decimal, default_year
         "saldo_final_recalculado": float(df_ext["saldo_recalculado"].iloc[-1]),
         "total_abonos": float(df_ext[df_ext["valor"] > 0]["valor"].sum()),
         "total_cargos": float(df_ext[df_ext["valor"] < 0]["valor"].sum()),
+        "banco_cuenta": banco_cuenta,
     }
 
 
 def _parse_pdf_extracto(content: bytes, default_year: int = 2026) -> dict:
     saldo_anterior = Decimal("0.00")
+    banco_cuenta = "CUENTA BANCARIA"
     raw_items: list[dict] = []
 
     with pdfplumber.open(io.BytesIO(content)) as pdf:
         for page in pdf.pages:
             text = page.extract_text(layout=True) or page.extract_text() or ""
+            if banco_cuenta == "CUENTA BANCARIA" and text:
+                banco_cuenta = _extract_bank_account_label(text)
             lines = [clean_text(line) for line in text.splitlines() if clean_text(line)]
 
             for idx, line in enumerate(lines):
@@ -79,6 +123,13 @@ def _parse_pdf_extracto(content: bytes, default_year: int = 2026) -> dict:
             if current_item:
                 raw_items.append(current_item)
 
+    for item in raw_items:
+        if parse_extracto_date(item["fecha_raw"], default_year=default_year) and len(item["amounts"]) >= 2:
+            first_val = parse_cop_amount(item["amounts"][0])
+            first_saldo = parse_cop_amount(item["amounts"][1])
+            saldo_anterior = (first_saldo - first_val).quantize(Decimal("0.01"))
+            break
+
     movimientos = []
     running_calc = saldo_anterior
     seq = 0
@@ -107,72 +158,10 @@ def _parse_pdf_extracto(content: bytes, default_year: int = 2026) -> dict:
             }
         )
 
-    return _build_result(movimientos, saldo_anterior, default_year)
+    return _build_result(movimientos, saldo_anterior, default_year, banco_cuenta=banco_cuenta)
 
 
 def parse_extracto_file(filename: str, content: bytes, default_year: int = 2026) -> dict:
-    lower = filename.lower()
-    if lower.endswith(".pdf"):
-        return _parse_pdf_extracto(content, default_year=default_year)
-    if lower.endswith(".csv"):
-        df_raw = pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False)
-    elif lower.endswith((".xlsx", ".xls")):
-        df_raw = pd.read_excel(io.BytesIO(content), dtype=str).fillna("")
-    else:
-        raise ValueError("Formato de extracto no soportado. Usa .pdf, .csv, .xlsx o .xls")
-
-    saldo_anterior = Decimal("0.00")
-    for i in range(min(len(df_raw), 20)):
-        row_vals = [clean_text(x) for x in df_raw.iloc[i].tolist()]
-        for idx, cell in enumerate(row_vals):
-            if cell.upper() == "SALDO ANTERIOR" and i + 1 < len(df_raw):
-                next_vals = [clean_text(x) for x in df_raw.iloc[i + 1].tolist()]
-                if idx < len(next_vals) and next_vals[idx]:
-                    saldo_anterior = parse_cop_amount(next_vals[idx])
-                    break
-
-    header_idx = None
-    for i in range(min(len(df_raw), 30)):
-        row_upper = [clean_text(x).upper() for x in df_raw.iloc[i].tolist()]
-        if "FECHA" in row_upper and ("DESCRIPCIÓN" in row_upper or "DESCRIPCION" in row_upper):
-            header_idx = i
-            break
-
-    if header_idx is None:
-        raise ValueError("No se encontró la fila de encabezados (FECHA / DESCRIPCIÓN) en el extracto.")
-
-    headers = [clean_text(x) for x in df_raw.iloc[header_idx].tolist()]
-    body = df_raw.iloc[header_idx + 1 :].copy()
-    body.columns = headers
-
-    movimientos = []
-    running_calc = saldo_anterior
-    seq = 0
-
-    for _, row in body.iterrows():
-        fecha_dt = parse_extracto_date(row.get("FECHA", ""), default_year=default_year)
-        if not fecha_dt:
-            continue
-        seq += 1
-        desc = clean_text(row.get("DESCRIPCIÓN", row.get("DESCRIPCION", "")))
-        sucursal = clean_text(row.get("SUCURSAL", ""))
-        dcto = clean_text(row.get("DCTO.", row.get("DCTO", "")))
-        valor = parse_cop_amount(row.get("VALOR", "0"))
-        saldo_rep = parse_cop_amount(row.get("SALDO", "0"))
-        running_calc = (running_calc + valor).quantize(Decimal("0.01"))
-
-        movimientos.append(
-            {
-                "ext_id": seq,
-                "fecha": fecha_dt,
-                "descripcion": desc,
-                "sucursal": sucursal,
-                "documento": dcto,
-                "valor": float(valor),
-                "saldo_reportado": float(saldo_rep),
-                "saldo_recalculado": float(running_calc),
-                "diferencia_saldo": float((saldo_rep - running_calc).quantize(Decimal("0.01"))),
-            }
-        )
-
-    return _build_result(movimientos, saldo_anterior, default_year)
+    if not filename.lower().endswith(".pdf"):
+        raise ValueError("Formato de extracto no soportado. Los extractos bancarios solo se permiten en formato .pdf")
+    return _parse_pdf_extracto(content, default_year=default_year)

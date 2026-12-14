@@ -275,29 +275,6 @@ def run_reconciliation(
     solo_auxiliar = aux.loc[~aux.index.isin(aux_matched)].sort_values(by=["fecha", "aux_id"], kind="mergesort").copy()
 
     candidatos = []
-    for e_idx, e_row in solo_extracto.iterrows():
-        amt = round(float(e_row["valor"]), 2)
-        for a_idx in aux_by_amount.get(amt, []):
-            if a_idx in aux_matched:
-                continue
-            a_row = aux.loc[a_idx]
-            diff_days = (a_row["fecha"] - e_row["fecha"]).days
-            aux_text = f"{a_row['tipo_transaccion']} {a_row['contacto']} {a_row['ref']}".strip()
-            score = fuzz.token_set_ratio(e_row["descripcion"].upper(), aux_text.upper())
-            if score >= min_score or abs(diff_days) > tolerance_days:
-                candidatos.append(
-                    {
-                        "ext_id": e_row["ext_id"],
-                        "aux_id": a_row["aux_id"],
-                        "fecha_ext": str(e_row["fecha"]),
-                        "fecha_aux": str(a_row["fecha"]),
-                        "diff_dias": diff_days,
-                        "valor": e_row["valor"],
-                        "similitud_texto": round(float(score), 1),
-                        "descripcion_ext": e_row["descripcion"],
-                        "detalle_aux": aux_text,
-                    }
-                )
 
     return {
         "conciliados": pd.DataFrame(matches),

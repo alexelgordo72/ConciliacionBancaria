@@ -50,9 +50,39 @@ def parse_extracto_date(raw_date: str, default_year: int = 2026):
 
 
 def parse_aux_date(raw_date):
+    from datetime import date as _date
     if raw_date is None or (isinstance(raw_date, float) and pd.isna(raw_date)):
         return None
-    dt = pd.to_datetime(str(raw_date).strip(), dayfirst=True, errors="coerce")
+    if isinstance(raw_date, (datetime, pd.Timestamp)):
+        return raw_date.date()
+    if isinstance(raw_date, _date):
+        return raw_date
+
+    s = str(raw_date).strip()
+    if not s:
+        return None
+
+    # 1. Si viene en formato ISO (YYYY-MM-DD o YYYY/MM/DD), nunca invertir mes y día
+    m_iso = re.match(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T].*)?$", s)
+    if m_iso:
+        try:
+            return datetime(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3))).date()
+        except ValueError:
+            pass
+
+    # 2. Si viene en formato latino (DD/MM/YYYY o DD-MM-YYYY)
+    m_dmy = re.match(r"^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})(?:[ T].*)?$", s)
+    if m_dmy:
+        y = int(m_dmy.group(3))
+        if y < 100:
+            y += 2000
+        try:
+            return datetime(y, int(m_dmy.group(2)), int(m_dmy.group(1))).date()
+        except ValueError:
+            pass
+
+    # 3. Respaldo general
+    dt = pd.to_datetime(s, dayfirst=True, errors="coerce")
     if pd.isna(dt):
         return None
     return dt.date()

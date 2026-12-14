@@ -119,7 +119,7 @@
           <div class="grid">
             <div>
               <label>Extracto Bancario (.pdf / .csv / .xlsx)</label>
-              <input type="file" name="extracto" accept=".pdf,.csv,.xlsx,.xls,application/pdf" required />
+              <input type="file" name="extracto" accept=".pdf" required />
             </div>
             <div>
               <label>Auxiliar Contable (.csv / .xlsx)</label>
@@ -672,10 +672,25 @@
           <td>
             <button type="button" class="ghost" onclick="openSavedRun('${it.job_id}')">Abrir</button>
             <button type="button" class="ghost" onclick="downloadProtectedExcel('${it.download_url}', 'conciliacion_${it.job_id}.xlsx')">Excel</button>
+            <button type="button" class="danger" onclick="deleteSavedRun('${it.job_id}')">Eliminar</button>
           </td>
         </tr>
       `).join("") || `<tr><td colspan="7">Aún no has procesado conciliaciones.</td></tr>`;
     }
+
+    window.deleteSavedRun = async function(jobId) {
+      if (!confirm(`¿Eliminar la conciliación ${jobId} y sus archivos subidos asociados?`)) return;
+      const res = await fetch(`/api/reconciliations/${jobId}`, {
+        method: "DELETE",
+        headers: authHeaders()
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.detail || "No se pudo eliminar la conciliación.");
+        return;
+      }
+      await loadHistory();
+    };
 
     window.openSavedRun = async function(jobId) {
       const res = await fetch(`/api/reconciliations/${jobId}`, { headers: authHeaders() });

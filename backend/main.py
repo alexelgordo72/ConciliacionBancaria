@@ -345,6 +345,65 @@ def get_reconciliation_detail(job_id: str, current_user: dict = Depends(get_curr
     }
 
 
+@app.delete("/api/reconciliations/{job_id}")
+def delete_reconciliation(job_id: str, current_user: dict = Depends(get_current_user)):
+    files_to_remove = []
+    with scoped_db(user_id=current_user["id"], role=current_user["role"]) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, xlsx_path, extracto_file_id, auxiliar_file_id
+                FROM reconciliation_runs
+                WHERE id = %s
+                """,
+                (job_id,),
+            )
+            run = cur.fetchone()
+            if not run:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Conciliación no encontrada o no pertenece a tu usuario.",
+                )
+
+            if run.get("xlsx_path"):
+                files_to_remove.append(run["xlsx_path"])
+
+            cur.execute("DELETE FROM reconciliation_runs WHERE id = %s", (job_id,))
+
+            candidate_file_ids = [
+                fid for fid in (run.get("extracto_file_id"), run.get("auxiliar_file_id"))
+                if fid is not None
+            ]
+            for file_id in dict.fromkeys(candidate_file_ids):
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS cnt
+                    FROM reconciliation_runs
+                    WHERE extracto_file_id = %s OR auxiliar_file_id = %s
+                    """,
+                    (file_id, file_id),
+                )
+                ref_count = cur.fetchone()["cnt"]
+                if ref_count == 0:
+                    cur.execute(
+                        "DELETE FROM uploaded_files WHERE id = %s RETURNING stored_path",
+                        (file_id,),
+                    )
+                    deleted_file = cur.fetchone()
+                    if deleted_file and deleted_file.get("stored_path"):
+                        files_to_remove.append(deleted_file["stored_path"])
+
+    for raw_path in dict.fromkeys(files_to_remove):
+        try:
+            p = Path(raw_path)
+            if p.exists() and p.is_file():
+                p.unlink()
+        except OSError:
+            pass
+
+    return {"ok": True, "message": "Conciliación y archivos asociados eliminados."}
+
+
 @app.post("/api/reconcile")
 async def reconcile(
     extracto: UploadFile = File(...),
@@ -372,6 +431,7 @@ async def reconcile(
             "suma_solo_ext": round(float(res["solo_extracto"]["valor"].sum()), 2) if not res["solo_extracto"].empty else 0.0,
             "suma_solo_aux": round(float(res["solo_auxiliar"]["valor"].sum()), 2) if not res["solo_auxiliar"].empty else 0.0,
             "saldo_anterior_ext": ext_data["saldo_anterior"],
+            "banco_cuenta": ext_data.get("banco_cuenta", "CUENTA BANCARIA"),
             "saldo_final_ext": ext_data["saldo_final_recalculado"],
             "saldo_inicial_aux": aux_data["saldo_inicial"],
             "saldo_final_aux": aux_data["saldo_final_cronologico"],
@@ -445,12 +505,32 @@ async def reconcile(
 def download(job_id: str, current_user: dict = Depends(get_current_user)):
     with scoped_db(user_id=current_user["id"], role=current_user["role"]) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT xlsx_path FROM reconciliation_runs WHERE id = %s", (job_id,))
+            cur.execute(
+                "SELECT xlsx_path, summary_json, tabs_json FROM reconciliation_runs WHERE id = %s",
+                (job_id,),
+            )
             row = cur.fetchone()
-    if not row or not Path(row["xlsx_path"]).exists():
+    if not row:
         raise HTTPException(status_code=404, detail="Reporte no encontrado o no pertenece a tu usuario.")
+
+    target_path = Path(row["xlsx_path"]) if row.get("xlsx_path") else (EXPORTS_DIR / f"conciliacion_pyj_{current_user['username']}_{job_id}.xlsx")
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    if not target_path.exists():
+        import pandas as pd
+        tabs = row.get("tabs_json") or {}
+        summary = row.get("summary_json") or {}
+        res_rebuild = {
+            "conciliados": pd.DataFrame(tabs.get("conciliados") or []),
+            "agrupados": pd.DataFrame(tabs.get("agrupados") or []),
+            "solo_extracto": pd.DataFrame(tabs.get("solo_extracto") or []),
+            "solo_auxiliar": pd.DataFrame(tabs.get("solo_auxiliar") or []),
+            "anulaciones": pd.DataFrame(tabs.get("anulaciones") or []),
+            "candidatos": pd.DataFrame(tabs.get("candidatos") or []),
+        }
+        export_reconciliation_excel(target_path, summary, res_rebuild)
+
     return FileResponse(
-        path=row["xlsx_path"],
-        filename=Path(row["xlsx_path"]).name,
+        path=str(target_path),
+        filename=target_path.name,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
