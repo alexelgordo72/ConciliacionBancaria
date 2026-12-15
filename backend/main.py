@@ -404,6 +404,44 @@ def delete_reconciliation(job_id: str, current_user: dict = Depends(get_current_
     return {"ok": True, "message": "Conciliación y archivos asociados eliminados."}
 
 
+LICENSE_STATE_PATH = Path("/opt/conciliacion_pyj/data/license_state.json")
+
+
+def _load_license_state() -> dict:
+    if not LICENSE_STATE_PATH.exists():
+        state = {"unlocked": False, "max_runs": 1, "runs_used": 0}
+        LICENSE_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        LICENSE_STATE_PATH.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        return state
+    try:
+        data = json.loads(LICENSE_STATE_PATH.read_text(encoding="utf-8"))
+        return {
+            "unlocked": bool(data.get("unlocked", False)),
+            "max_runs": int(data.get("max_runs", 1)),
+            "runs_used": int(data.get("runs_used", 0)),
+        }
+    except Exception:
+        return {"unlocked": False, "max_runs": 1, "runs_used": 0}
+
+
+def _save_license_state(state: dict) -> None:
+    LICENSE_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    LICENSE_STATE_PATH.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+
+def _consume_reconcile_quota() -> None:
+    state = _load_license_state()
+    if state["unlocked"]:
+        return
+    if state["runs_used"] >= state["max_runs"]:
+        raise HTTPException(
+            status_code=402,
+            detail="El uso de prueba (1 conciliación) ya fue utilizado. Contacta al administrador para activar la licencia.",
+        )
+    state["runs_used"] += 1
+    _save_license_state(state)
+
+
 @app.post("/api/reconcile")
 async def reconcile(
     extracto: UploadFile = File(...),
@@ -413,6 +451,7 @@ async def reconcile(
     current_user: dict = Depends(get_current_user),
 ):
     try:
+        _consume_reconcile_quota()
         ext_bytes = await extracto.read()
         aux_bytes = await auxiliar.read()
 

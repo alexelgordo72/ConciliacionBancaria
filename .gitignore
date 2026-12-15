@@ -11,3 +11,4 @@ uploads/
 *.pdf
 .DS_Store
 *.bak.*
+data/license_state.json

@@ -7,6 +7,11 @@ from backend.engine.colombia_rules import classify_bank_item
 def _extract_annulment_pairs(aux: pd.DataFrame) -> tuple[pd.DataFrame, set[int]]:
     anul_pairs = []
     used_indices: set[int] = set()
+    if aux.empty or "es_anulacion" not in aux.columns:
+        raise ValueError(
+            "No se encontraron movimientos válidos en el Auxiliar Contable. "
+            "Verifica que el archivo tenga las columnas de Fecha, Débito/Crédito o Valor y que no esté vacío."
+        )
     anul_rows = aux[aux["es_anulacion"] == True]
 
     for a_idx, r in anul_rows.iterrows():
